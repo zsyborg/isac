@@ -54,7 +54,7 @@ async function createPatientEntry(payload: CreatePatientPayload) {
   } catch (error) {
     if (error instanceof TypeError) {
       throw new Error(
-        'The API server could not be reached. Start `npm run server` or use `npm run dev` so the backend is available on port 4000.',
+        'The API could not be reached. Start `npm run server` or use `npm run dev` so the Next.js API is available on port 3000.',
       );
     }
 

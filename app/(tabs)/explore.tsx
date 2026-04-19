@@ -63,7 +63,7 @@ async function fetchPatientEntries(filters: SearchFilters) {
   } catch (error) {
     if (error instanceof TypeError) {
       throw new Error(
-        'The API server could not be reached. Start `npm run server` or use `npm run dev` so the backend is available on port 4000.',
+        'The API could not be reached. Start `npm run server` or use `npm run dev` so the Next.js API is available on port 3000.',
       );
     }
 
@@ -197,7 +197,7 @@ export default function RecordsScreen() {
           </ThemedText>
           <ThemedText style={styles.messageBody}>{error}</ThemedText>
           <ThemedText style={styles.messageHint}>
-            Check that the API server is running and that `EXPO_PUBLIC_API_URL` points to it if
+            Check that the Next.js API is running and that `EXPO_PUBLIC_API_URL` points to it if
             you are using a real device.
           </ThemedText>
         </ThemedView>

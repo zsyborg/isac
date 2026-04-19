@@ -10,23 +10,19 @@ function resolveOrigin(request: NextRequest) {
     return null;
   }
 
-  if (allowedOrigins.length === 0) {
+  if (allowedOrigins.length === 0 || allowedOrigins.includes("*")) {
     return "*";
   }
 
   return allowedOrigins.includes(requestOrigin) ? requestOrigin : null;
 }
 
-export function jsonResponse(
-  request: NextRequest,
-  body: unknown,
-  init?: ResponseInit,
-) {
-  const response = NextResponse.json(body, init);
+function applyCorsHeaders(request: NextRequest, response: NextResponse) {
   const origin = resolveOrigin(request);
 
   response.headers.set("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
   response.headers.set("Access-Control-Allow-Headers", "Content-Type");
+  response.headers.set("Access-Control-Max-Age", "86400");
   response.headers.set("Vary", "Origin");
 
   if (origin) {
@@ -36,6 +32,14 @@ export function jsonResponse(
   return response;
 }
 
+export function jsonResponse(
+  request: NextRequest,
+  body: unknown,
+  init?: ResponseInit,
+) {
+  return applyCorsHeaders(request, NextResponse.json(body, init));
+}
+
 export function optionsResponse(request: NextRequest) {
-  return jsonResponse(request, {}, { status: 204 });
+  return applyCorsHeaders(request, new NextResponse(null, { status: 204 }));
 }

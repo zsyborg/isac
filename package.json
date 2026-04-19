@@ -10,7 +10,7 @@
     "web": "expo start --web",
     "dev": "concurrently \"npm run server\" \"npm run web\"",
     "lint": "expo lint",
-    "server": "npm --prefix backend run dev"
+    "server": "npm --prefix issacapi run dev"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",
