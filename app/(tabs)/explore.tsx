@@ -1,112 +1,403 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import {
+  ActivityIndicator,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+  Pressable,
+} from 'react-native';
 
-import { Collapsible } from '@/components/ui/collapsible';
-import { ExternalLink } from '@/components/external-link';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Fonts } from '@/constants/theme';
+import { getApiBaseUrl } from '@/lib/api';
 
-export default function TabTwoScreen() {
+type PatientEntry = {
+  _id: string;
+  name: string;
+  mobileNumber?: string;
+  visitDate: string;
+  medicines: string[];
+  createdAt: string;
+};
+
+const CARD = '#F7F2E8';
+const BORDER = '#D7C3A8';
+const TEXT = '#1D2A24';
+const ACCENT = '#146356';
+
+type SearchFilters = {
+  name: string;
+  mobile: string;
+  date: string;
+};
+
+async function fetchPatientEntries(filters: SearchFilters) {
+  const params = new URLSearchParams();
+
+  if (filters.name.trim()) {
+    params.set('name', filters.name.trim());
+  }
+
+  if (filters.mobile.trim()) {
+    params.set('mobile', filters.mobile.trim());
+  }
+
+  if (filters.date.trim()) {
+    params.set('date', filters.date.trim());
+  }
+
+  const query = params.toString();
+
+  try {
+    const response = await fetch(`${getApiBaseUrl()}/patients${query ? `?${query}` : ''}`);
+    const data = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      throw new Error(data?.message ?? 'Unable to load patient records.');
+    }
+
+    return (data?.patients ?? []) as PatientEntry[];
+  } catch (error) {
+    if (error instanceof TypeError) {
+      throw new Error(
+        'The API server could not be reached. Start `npm run server` or use `npm run dev` so the backend is available on port 4000.',
+      );
+    }
+
+    throw error;
+  }
+}
+
+function formatVisitDate(value: string) {
+  return new Intl.DateTimeFormat('en-IN', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(new Date(value));
+}
+
+export default function RecordsScreen() {
+  const [patients, setPatients] = useState<PatientEntry[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [error, setError] = useState('');
+  const [nameQuery, setNameQuery] = useState('');
+  const [mobileQuery, setMobileQuery] = useState('');
+  const [dateQuery, setDateQuery] = useState('');
+
+  const loadPatients = useCallback(
+    async (
+      mode: 'initial' | 'refresh' = 'initial',
+      filters?: Partial<SearchFilters>,
+    ) => {
+      const activeFilters = {
+        name: filters?.name ?? nameQuery,
+        mobile: filters?.mobile ?? mobileQuery,
+        date: filters?.date ?? dateQuery,
+      };
+
+    if (mode === 'refresh') {
+      setIsRefreshing(true);
+    } else {
+      setIsLoading(true);
+    }
+
+    try {
+        const records = await fetchPatientEntries(activeFilters);
+      setPatients(records);
+      setError('');
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : 'Unable to load records.');
+    } finally {
+      setIsLoading(false);
+      setIsRefreshing(false);
+    }
+    },
+    [dateQuery, mobileQuery, nameQuery],
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      loadPatients();
+    }, [loadPatients]),
+  );
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#D0D0D0', dark: '#353636' }}
-      headerImage={
-        <IconSymbol
-          size={310}
-          color="#808080"
-          name="chevron.left.forwardslash.chevron.right"
-          style={styles.headerImage}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText
-          type="title"
-          style={{
-            fontFamily: Fonts.rounded,
-          }}>
-          Explore
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={styles.content}
+      refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={() => loadPatients('refresh')} />}>
+      <ThemedView style={styles.header}>
+        <ThemedText style={styles.eyebrow}>Clinic Records</ThemedText>
+        <ThemedText type="title" style={styles.title}>
+          Patient entries
+        </ThemedText>
+        <ThemedText style={styles.subtitle}>
+          Every saved visit appears here with contact details and prescribed medicines.
         </ThemedText>
       </ThemedView>
-      <ThemedText>This app includes example code to help you get started.</ThemedText>
-      <Collapsible title="File-based routing">
-        <ThemedText>
-          This app has two screens:{' '}
-          <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> and{' '}
-          <ThemedText type="defaultSemiBold">app/(tabs)/explore.tsx</ThemedText>
+
+      <ThemedView style={styles.searchCard}>
+        <ThemedText type="subtitle" style={styles.messageTitle}>
+          Search records
         </ThemedText>
-        <ThemedText>
-          The layout file in <ThemedText type="defaultSemiBold">app/(tabs)/_layout.tsx</ThemedText>{' '}
-          sets up the tab navigator.
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/router/introduction">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Android, iOS, and web support">
-        <ThemedText>
-          You can open this project on Android, iOS, and the web. To open the web version, press{' '}
-          <ThemedText type="defaultSemiBold">w</ThemedText> in the terminal running this project.
-        </ThemedText>
-      </Collapsible>
-      <Collapsible title="Images">
-        <ThemedText>
-          For static images, you can use the <ThemedText type="defaultSemiBold">@2x</ThemedText> and{' '}
-          <ThemedText type="defaultSemiBold">@3x</ThemedText> suffixes to provide files for
-          different screen densities
-        </ThemedText>
-        <Image
-          source={require('@/assets/images/react-logo.png')}
-          style={{ width: 100, height: 100, alignSelf: 'center' }}
+        <TextInput
+          placeholder="Search by patient name"
+          placeholderTextColor="#7A7A7A"
+          style={styles.input}
+          value={nameQuery}
+          onChangeText={setNameQuery}
         />
-        <ExternalLink href="https://reactnative.dev/docs/images">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Light and dark mode components">
-        <ThemedText>
-          This template has light and dark mode support. The{' '}
-          <ThemedText type="defaultSemiBold">useColorScheme()</ThemedText> hook lets you inspect
-          what the user&apos;s current color scheme is, and so you can adjust UI colors accordingly.
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/develop/user-interface/color-themes/">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Animations">
-        <ThemedText>
-          This template includes an example of an animated component. The{' '}
-          <ThemedText type="defaultSemiBold">components/HelloWave.tsx</ThemedText> component uses
-          the powerful{' '}
-          <ThemedText type="defaultSemiBold" style={{ fontFamily: Fonts.mono }}>
-            react-native-reanimated
-          </ThemedText>{' '}
-          library to create a waving hand animation.
-        </ThemedText>
-        {Platform.select({
-          ios: (
-            <ThemedText>
-              The <ThemedText type="defaultSemiBold">components/ParallaxScrollView.tsx</ThemedText>{' '}
-              component provides a parallax effect for the header image.
+        <TextInput
+          placeholder="Search by mobile number"
+          placeholderTextColor="#7A7A7A"
+          style={styles.input}
+          value={mobileQuery}
+          onChangeText={setMobileQuery}
+          keyboardType="phone-pad"
+        />
+        <TextInput
+          placeholder="Search by date (YYYY-MM-DD)"
+          placeholderTextColor="#7A7A7A"
+          style={styles.input}
+          value={dateQuery}
+          onChangeText={setDateQuery}
+          autoCapitalize="none"
+        />
+        <View style={styles.searchActions}>
+          <Pressable style={styles.searchButton} onPress={() => loadPatients()}>
+            <ThemedText style={styles.searchButtonText}>Search</ThemedText>
+          </Pressable>
+          <Pressable
+            style={styles.clearButton}
+            onPress={() => {
+              setNameQuery('');
+              setMobileQuery('');
+              setDateQuery('');
+              loadPatients('initial', { name: '', mobile: '', date: '' });
+            }}>
+            <ThemedText style={styles.clearButtonText}>Clear</ThemedText>
+          </Pressable>
+        </View>
+      </ThemedView>
+
+      {isLoading ? (
+        <View style={styles.centerState}>
+          <ActivityIndicator size="large" color={ACCENT} />
+          <ThemedText style={styles.stateText}>Loading records...</ThemedText>
+        </View>
+      ) : null}
+
+      {!isLoading && error ? (
+        <ThemedView style={styles.messageCard}>
+          <ThemedText type="subtitle" style={styles.messageTitle}>
+            Could not load records
+          </ThemedText>
+          <ThemedText style={styles.messageBody}>{error}</ThemedText>
+          <ThemedText style={styles.messageHint}>
+            Check that the API server is running and that `EXPO_PUBLIC_API_URL` points to it if
+            you are using a real device.
+          </ThemedText>
+        </ThemedView>
+      ) : null}
+
+      {!isLoading && !error && patients.length === 0 ? (
+        <ThemedView style={styles.messageCard}>
+          <ThemedText type="subtitle" style={styles.messageTitle}>
+            No patient entries yet
+          </ThemedText>
+          <ThemedText style={styles.messageBody}>
+            Save the first patient from the Add Entry tab and it will appear here.
+          </ThemedText>
+        </ThemedView>
+      ) : null}
+
+      {!isLoading &&
+        !error &&
+        patients.map((patient) => (
+          <ThemedView key={patient._id} style={styles.recordCard}>
+            <View style={styles.recordTopRow}>
+              <View style={styles.recordIdentity}>
+                <ThemedText type="subtitle" style={styles.patientName}>
+                  {patient.name}
+                </ThemedText>
+                <ThemedText style={styles.visitDate}>{formatVisitDate(patient.visitDate)}</ThemedText>
+              </View>
+              <View style={styles.badge}>
+                <ThemedText style={styles.badgeText}>{patient.medicines.length} meds</ThemedText>
+              </View>
+            </View>
+
+            <ThemedText style={styles.mobileLabel}>
+              {patient.mobileNumber ? `Mobile: ${patient.mobileNumber}` : 'Mobile: not provided'}
             </ThemedText>
-          ),
-        })}
-      </Collapsible>
-    </ParallaxScrollView>
+
+            <View style={styles.medicineList}>
+              {patient.medicines.map((medicine, index) => (
+                <View key={`${patient._id}-${medicine}-${index}`} style={styles.medicinePill}>
+                  <ThemedText style={styles.medicineText}>{medicine}</ThemedText>
+                </View>
+              ))}
+            </View>
+          </ThemedView>
+        ))}
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  headerImage: {
-    color: '#808080',
-    bottom: -90,
-    left: -35,
-    position: 'absolute',
+  screen: {
+    flex: 1,
+    backgroundColor: '#F4EFE6',
   },
-  titleContainer: {
-    flexDirection: 'row',
+  content: {
+    padding: 20,
+    gap: 16,
+  },
+  header: {
+    paddingTop: 32,
+    gap: 10,
+    backgroundColor: 'transparent',
+  },
+  eyebrow: {
+    textTransform: 'uppercase',
+    letterSpacing: 1.2,
+    color: ACCENT,
+    fontWeight: '700',
+    fontSize: 12,
+  },
+  title: {
+    color: TEXT,
+    lineHeight: 40,
+  },
+  subtitle: {
+    color: '#516159',
+  },
+  centerState: {
+    alignItems: 'center',
+    paddingVertical: 48,
+    gap: 12,
+  },
+  stateText: {
+    color: '#516159',
+  },
+  messageCard: {
+    backgroundColor: CARD,
+    borderWidth: 1,
+    borderColor: BORDER,
+    borderRadius: 24,
+    padding: 18,
     gap: 8,
+  },
+  searchCard: {
+    backgroundColor: CARD,
+    borderWidth: 1,
+    borderColor: BORDER,
+    borderRadius: 24,
+    padding: 18,
+    gap: 12,
+  },
+  messageTitle: {
+    color: TEXT,
+  },
+  input: {
+    backgroundColor: '#FFFDF9',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: BORDER,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    color: TEXT,
+    fontSize: 16,
+  },
+  searchActions: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  searchButton: {
+    flex: 1,
+    backgroundColor: ACCENT,
+    borderRadius: 16,
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  searchButtonText: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+  },
+  clearButton: {
+    flex: 1,
+    backgroundColor: '#E9E2D5',
+    borderRadius: 16,
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  clearButtonText: {
+    color: '#5D584F',
+    fontWeight: '700',
+  },
+  messageBody: {
+    color: '#516159',
+  },
+  messageHint: {
+    color: '#6F6254',
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  recordCard: {
+    backgroundColor: CARD,
+    borderWidth: 1,
+    borderColor: BORDER,
+    borderRadius: 24,
+    padding: 18,
+    gap: 14,
+  },
+  recordTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: 12,
+  },
+  recordIdentity: {
+    flex: 1,
+    gap: 4,
+  },
+  patientName: {
+    color: TEXT,
+  },
+  visitDate: {
+    color: '#6B706C',
+    fontSize: 14,
+  },
+  badge: {
+    backgroundColor: '#E0F1EB',
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  badgeText: {
+    color: ACCENT,
+    fontWeight: '700',
+    fontSize: 13,
+  },
+  mobileLabel: {
+    color: '#425048',
+  },
+  medicineList: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  medicinePill: {
+    backgroundColor: '#FDE7C8',
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  medicineText: {
+    color: '#7C4B0D',
+    fontWeight: '600',
   },
 });
