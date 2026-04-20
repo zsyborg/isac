@@ -217,7 +217,7 @@ const onChange = (event: any, selectedDate: Date) => {
  
               <Text>Selected Date: {date.toDateString()}</Text>
 
-      {/* <Button title="Pick Date" onPress={() => setShow(true)} /> */}
+      <Button title="Pick Date" onPress={() => setShow(true)} />
 
       {show && (
         <DateTimePicker
