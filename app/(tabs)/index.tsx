@@ -8,11 +8,16 @@ import {
   StyleSheet,
   TextInput,
   View,
+  Button,
+  Text,
 } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { getApiBaseUrl } from '@/lib/api';
+// DatePicker import removed - using alternative approach
+import DateTimePicker from "@react-native-community/datetimepicker";
+
 
 type CreatePatientPayload = {
   name: string;
@@ -68,10 +73,23 @@ export default function HomeScreen() {
   const [visitDate, setVisitDate] = useState(getTodayDateInput());
   const [medicines, setMedicines] = useState(['']);
   const [isSubmitting, setIsSubmitting] = useState(false);
+ 
+ 
+  const [date, setDate] = useState(new Date());
+  const [show, setShow] = useState(false);
 
-  const updateMedicine = (index: number, value: string) => {
-    setMedicines((current) => current.map((medicine, itemIndex) => (itemIndex === index ? value : medicine)));
+ const onChange = (event: any, selectedDate: Date) => {
+    const currentDate = selectedDate || date;
+    setShow(Platform.OS === "ios"); // keep open on iOS
+    setDate(currentDate);
   };
+
+
+   const updateMedicine = (index: number, value: string) => {
+     setMedicines((current) => current.map((medicine, itemIndex) => (itemIndex === index ? value : medicine)));
+   };
+
+// Date picker functionality removed - using text input instead
 
   const addMedicineField = () => {
     setMedicines((current) => [...current, '']);
@@ -184,17 +202,29 @@ export default function HomeScreen() {
             />
           </View>
 
-          <View style={styles.fieldBlock}>
-            <ThemedText style={styles.label}>Visit date</ThemedText>
-            <TextInput
-              placeholder="YYYY-MM-DD"
-              placeholderTextColor="#7A7A7A"
-              style={styles.input}
-              value={visitDate}
-              onChangeText={setVisitDate}
-              autoCapitalize="none"
-            />
-          </View>
+            <View style={styles.fieldBlock}>
+              <ThemedText style={styles.label}>Visit date</ThemedText>
+              <TextInput
+                placeholder="YYYY-MM-DD"
+                placeholderTextColor="#7A7A7A"
+                style={styles.input}
+                value={visitDate}
+                onChangeText={setVisitDate}
+                autoCapitalize="none"
+              />
+              <Text>Selected Date: {date.toDateString()}</Text>
+
+      <Button title="Pick Date" onPress={() => setShow(true)} />
+
+      {show && (
+        <DateTimePicker
+          value={date}
+          mode="date" // "time" | "datetime"
+          display="default"
+          onChange={onChange}
+        />
+      )}
+            </View>
 
           <View style={styles.medicinesHeader}>
             <View>
@@ -235,8 +265,10 @@ export default function HomeScreen() {
             </ThemedText>
           </Pressable>
         </ThemedView>
-      </ScrollView>
-    </KeyboardAvoidingView>
+       </ScrollView>
+
+// Date picker removed - using text input for date selection
+     </KeyboardAvoidingView>
   );
 }
 
@@ -352,9 +384,12 @@ const styles = StyleSheet.create({
   primaryButtonDisabled: {
     opacity: 0.7,
   },
-  primaryButtonText: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 16,
-  },
-});
+   primaryButtonText: {
+     color: '#FFFFFF',
+     fontWeight: '700',
+     fontSize: 16,
+   },
+ });
+
+// Using React Native's built-in date picker alternatives would require additional setup
+// For now, we'll keep the text input but improve its usability

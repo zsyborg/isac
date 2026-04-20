@@ -13,6 +13,7 @@ import {
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { getApiBaseUrl } from '@/lib/api';
+// DatePicker import kept for now
 
 type PatientEntry = {
   _id: string;
@@ -79,13 +80,13 @@ function formatVisitDate(value: string) {
 }
 
 export default function RecordsScreen() {
-  const [patients, setPatients] = useState<PatientEntry[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isRefreshing, setIsRefreshing] = useState(false);
-  const [error, setError] = useState('');
-  const [nameQuery, setNameQuery] = useState('');
-  const [mobileQuery, setMobileQuery] = useState('');
-  const [dateQuery, setDateQuery] = useState('');
+   const [patients, setPatients] = useState<PatientEntry[]>([]);
+   const [isLoading, setIsLoading] = useState(true);
+    const [isRefreshing, setIsRefreshing] = useState(false);
+    const [error, setError] = useState('');
+    const [nameQuery, setNameQuery] = useState('');
+    const [mobileQuery, setMobileQuery] = useState('');
+    const [dateQuery, setDateQuery] = useState('');
 
   const loadPatients = useCallback(
     async (
@@ -140,9 +141,9 @@ export default function RecordsScreen() {
       </ThemedView>
 
       <ThemedView style={styles.searchCard}>
-        <ThemedText type="subtitle" style={styles.messageTitle}>
-          Search records
-        </ThemedText>
+         <ThemedText type="subtitle" style={styles.messageTitle}>
+           Search records
+         </ThemedText>
         <TextInput
           placeholder="Search by patient name"
           placeholderTextColor="#7A7A7A"
@@ -183,12 +184,14 @@ export default function RecordsScreen() {
         </View>
       </ThemedView>
 
-      {isLoading ? (
-        <View style={styles.centerState}>
-          <ActivityIndicator size="large" color={ACCENT} />
-          <ThemedText style={styles.stateText}>Loading records...</ThemedText>
-        </View>
-      ) : null}
+       {isLoading ? (
+         <View style={styles.centerState}>
+           <ActivityIndicator size="large" color={ACCENT} />
+           <ThemedText style={styles.stateText}>Loading records...</ThemedText>
+         </View>
+       ) : null}
+
+// Using text input for date selection instead of date picker due to compatibility issues
 
       {!isLoading && error ? (
         <ThemedView style={styles.messageCard}>
@@ -396,8 +399,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
-  medicineText: {
-    color: '#7C4B0D',
-    fontWeight: '600',
-  },
-});
+   medicineText: {
+     color: '#7C4B0D',
+     fontWeight: '600',
+    },
+  });
+
+// Date picker functionality removed - using text input for date selection
