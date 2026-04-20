@@ -8,12 +8,17 @@ import {
   TextInput,
   View,
   Pressable,
+  Text, // ✅ ADD
+  Platform // ✅ ADD
 } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { getApiBaseUrl } from '@/lib/api';
 // DatePicker import kept for now
+import DateTimePicker from "@react-native-community/datetimepicker"; // ✅ ADD
+
+
 
 type PatientEntry = {
   _id: string;
@@ -87,6 +92,23 @@ export default function RecordsScreen() {
     const [nameQuery, setNameQuery] = useState('');
     const [mobileQuery, setMobileQuery] = useState('');
     const [dateQuery, setDateQuery] = useState('');
+const [date, setDate] = useState(new Date());
+const [show, setShow] = useState(false);
+
+const onChange = (event: any, selectedDate: Date) => {
+  const currentDate = selectedDate || date;
+  setShow(Platform.OS === "ios");
+  setDate(currentDate);
+
+  // ✅ Format for API query
+  const formatted = new Date(
+    currentDate.getTime() - currentDate.getTimezoneOffset() * 60000
+  )
+    .toISOString()
+    .slice(0, 10);
+
+  setDateQuery(formatted); // 🔥 THIS is what search API uses
+};
 
   const loadPatients = useCallback(
     async (
@@ -159,14 +181,35 @@ export default function RecordsScreen() {
           onChangeText={setMobileQuery}
           keyboardType="phone-pad"
         />
-        <TextInput
-          placeholder="Search by date (YYYY-MM-DD)"
-          placeholderTextColor="#7A7A7A"
-          style={styles.input}
-          value={dateQuery}
-          onChangeText={setDateQuery}
-          autoCapitalize="none"
-        />
+        
+        
+
+<Pressable onPress={() => setShow(true)}>
+  <Text style={styles.input}>
+    {dateQuery || "Search by date"}
+  </Text>
+</Pressable>
+
+{dateQuery ? (
+  <Pressable onPress={() => setDateQuery('')}>
+    <ThemedText style={{ color: '#A04F35', fontWeight: '600' }}>
+      Clear Date
+    </ThemedText>
+  </Pressable>
+) : null}
+
+{show && (
+  <DateTimePicker
+    value={date}
+    mode="date"
+    display="default"
+    onChange={onChange}
+  />
+)}
+
+
+
+
         <View style={styles.searchActions}>
           <Pressable style={styles.searchButton} onPress={() => loadPatients()}>
             <ThemedText style={styles.searchButtonText}>Search</ThemedText>
