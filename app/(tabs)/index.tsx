@@ -78,11 +78,20 @@ export default function HomeScreen() {
   const [date, setDate] = useState(new Date());
   const [show, setShow] = useState(false);
 
- const onChange = (event: any, selectedDate: Date) => {
-    const currentDate = selectedDate || date;
-    setShow(Platform.OS === "ios"); // keep open on iOS
-    setDate(currentDate);
-  };
+const onChange = (event: any, selectedDate: Date) => {
+  const currentDate = selectedDate || date;
+  setShow(Platform.OS === "ios");
+  setDate(currentDate);
+
+  // ✅ Convert to YYYY-MM-DD for API
+  const formatted = new Date(
+    currentDate.getTime() - currentDate.getTimezoneOffset() * 60000
+  )
+    .toISOString()
+    .slice(0, 10);
+
+  setVisitDate(formatted); // 🔥 THIS is what API uses
+};
 
 
    const updateMedicine = (index: number, value: string) => {
@@ -204,17 +213,11 @@ export default function HomeScreen() {
 
             <View style={styles.fieldBlock}>
               <ThemedText style={styles.label}>Visit date</ThemedText>
-              <TextInput
-                placeholder="YYYY-MM-DD"
-                placeholderTextColor="#7A7A7A"
-                style={styles.input}
-                value={visitDate}
-                onChangeText={setVisitDate}
-                autoCapitalize="none"
-              />
+              <Pressable onPress={() => setShow(true)} />
+ 
               <Text>Selected Date: {date.toDateString()}</Text>
 
-      <Button title="Pick Date" onPress={() => setShow(true)} />
+      {/* <Button title="Pick Date" onPress={() => setShow(true)} /> */}
 
       {show && (
         <DateTimePicker
