@@ -14,6 +14,7 @@ import {
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { useAuth } from '@/contexts/auth-context';
 import { getApiBaseUrl } from '@/lib/api';
 // DatePicker import kept for now
 import DateTimePicker from "@react-native-community/datetimepicker"; // ✅ ADD
@@ -85,6 +86,7 @@ function formatVisitDate(value: string) {
 }
 
 export default function RecordsScreen() {
+   const { signOut } = useAuth();
    const [patients, setPatients] = useState<PatientEntry[]>([]);
    const [isLoading, setIsLoading] = useState(true);
     const [isRefreshing, setIsRefreshing] = useState(false);
@@ -160,6 +162,13 @@ const onChange = (event: any, selectedDate: Date) => {
         <ThemedText style={styles.subtitle}>
           Every saved visit appears here with contact details and prescribed medicines.
         </ThemedText>
+        <Pressable
+          style={styles.logoutButton}
+          onPress={() => {
+            void signOut();
+          }}>
+          <ThemedText style={styles.logoutText}>Logout</ThemedText>
+        </Pressable>
       </ThemedView>
 
       <ThemedView style={styles.searchCard}>
@@ -320,6 +329,17 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     color: '#516159',
+  },
+  logoutButton: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    backgroundColor: '#E9E2D5',
+    borderRadius: 999,
+  },
+  logoutText: {
+    color: '#5D584F',
+    fontWeight: '700',
   },
   centerState: {
     alignItems: 'center',

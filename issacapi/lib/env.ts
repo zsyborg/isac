@@ -17,3 +17,13 @@ export function getAllowedOrigins() {
     .map((origin) => origin.trim())
     .filter(Boolean);
 }
+
+export function getJwtSecret() {
+  const jwtSecret = process.env.JWT_SECRET?.trim();
+
+  if (!jwtSecret) {
+    throw new Error("Missing JWT_SECRET.");
+  }
+
+  return jwtSecret;
+}
